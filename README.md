@@ -1,6 +1,6 @@
 # BedReach
 
-I didnt want to buy a Google TV stick, so I told Claude to make me an app to replace the Google TV stick and remote. Below is a description and guide to setting it up.
+I didn't want to buy a Google TV stick, so I told Claude to make me an app to replace the Google TV stick and remote. Below is a description and guide to setting it up. I also made this to see what Claude Code was capable of.
 
 ---
 
