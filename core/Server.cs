@@ -250,7 +250,23 @@ public sealed class RemoteServer
         var arr = new JsonArray();
         foreach (var sv in _cfg.Services)
             arr.Add(new JsonObject { ["id"] = sv.Id, ["name"] = sv.Name, ["color"] = sv.Color, ["app"] = InstalledApp(sv) != null });
-        return new JsonObject { ["t"] = "info", ["name"] = _cfg.Name, ["services"] = arr };
+        return new JsonObject { ["t"] = "info", ["name"] = _cfg.Name, ["services"] = arr, ["screens"] = ScreenStatus("query") };
+    }
+
+    private string _testScreens = ScreenState.On; // pretend second screen, test mode only
+
+    /// <summary>Second-screen state after doing <paramref name="action"/>; never throws.</summary>
+    private string ScreenStatus(string action)
+    {
+        if (TestMode.On)
+            return _testScreens = action switch
+            {
+                "on" => ScreenState.On, "off" => ScreenState.Off,
+                "toggle" => _testScreens == ScreenState.On ? ScreenState.Off : ScreenState.On,
+                _ => _testScreens,
+            };
+        try { return _platform.Screens(action); }
+        catch (Exception e) { LastActionError = $"screen: {e.Message}"; return ScreenState.Unsupported; }
     }
 
     /// <summary>Executes one command. Unknown commands are ignored.</summary>
@@ -258,6 +274,13 @@ public sealed class RemoteServer
     {
         var type = (string?)m["t"];
         if (type == "ping") return new JsonObject { ["t"] = "pong" };
+        if (type == "screen")
+        {
+            var sa = (string?)m["a"] ?? "";
+            if (!Keys.ScreenActions.Contains(sa)) return null;
+            if (TestMode.On) File.AppendAllText(Path.Combine(Storage.Dir, "commands.log"), m.ToJsonString() + Environment.NewLine);
+            return new JsonObject { ["t"] = "screen", ["s"] = ScreenStatus(sa) };
+        }
         if (TestMode.On)
         {
             // Never touch the real keyboard/mouse in tests; just log what would have happened.

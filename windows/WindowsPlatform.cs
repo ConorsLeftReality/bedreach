@@ -141,6 +141,9 @@ public sealed class WindowsPlatform : IPlatform
         }
     }
 
+    private readonly ScreenCover _screens = new(); // built on the UI thread (TrayApp constructor)
+    public string Screens(string action) => _screens.Apply(action);
+
     public void Power(string action)
     {
         switch (action)

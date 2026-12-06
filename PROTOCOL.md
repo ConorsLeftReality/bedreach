@@ -55,7 +55,7 @@ Counters start at 1 and must strictly increase.
 
 ## Messages (encrypted)
 
-PC → phone: `{"t":"info","name":…,"services":[{"id","name","color","app"}]}` (sent first; `app` is true when the PC will open an installed app rather than the website), `{"t":"pong"}`.
+PC → phone: `{"t":"info","name":…,"services":[{"id","name","color","app"}],"screens":…}` (sent first; `app` is true when the PC will open an installed app rather than the website), `{"t":"pong"}`, `{"t":"screen","s":…}` (reply to `screen`). Screen states: `on`, `off`, `none` (only one screen) or `unsupported`.
 
 Phone → PC:
 
@@ -69,5 +69,6 @@ Phone → PC:
 | `scroll` | `d` | wheel delta, 120 = one notch |
 | `launch` | `id` | must match a service in the PC's config |
 | `power` | `a` | `sleep`, `lock`, `shutdown` (60 s) or `cancel` |
+| `screen` | `a` | `query`, `on`, `off` or `toggle` for every screen except the main one. Windows covers them in black; Linux (X11) turns them off with xrandr |
 
 Unknown messages are ignored.

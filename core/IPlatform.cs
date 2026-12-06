@@ -20,6 +20,11 @@ public interface IPlatform
     /// </summary>
     string? FindApp(IReadOnlyList<string> names);
     void OpenApp(string handle);
+    /// <summary>
+    /// Second screen(s) = every display except the main one. <paramref name="action"/> is
+    /// query | on | off | toggle. Returns the resulting <see cref="ScreenState"/> value.
+    /// </summary>
+    string Screens(string action);
     /// <summary>sleep | lock | shutdown (in 60 s) | cancel</summary>
     void Power(string action);
 }
@@ -36,6 +41,16 @@ public static class Keys
     ];
 
     public static readonly HashSet<string> PowerActions = ["sleep", "lock", "shutdown", "cancel"];
+    public static readonly HashSet<string> ScreenActions = ["query", "on", "off", "toggle"];
 
     public static string Clamp(string text) => text.Length > 500 ? text[..500] : text;
+}
+
+/// <summary>State of the second screen(s), as sent to the phone.</summary>
+public static class ScreenState
+{
+    public const string On = "on";            // at least one second screen is showing
+    public const string Off = "off";          // second screen(s) connected but switched off by BedReach
+    public const string None = "none";        // only one screen connected
+    public const string Unsupported = "unsupported";
 }

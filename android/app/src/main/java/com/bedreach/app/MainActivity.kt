@@ -63,6 +63,8 @@ class MainActivity : Activity() {
     private var titleText: TextView? = null
     private var appsGrid: LinearLayout? = null
     private var services: List<Service> = emptyList()
+    private var screens = "unsupported"
+    private var screenChip: TextView? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -303,6 +305,10 @@ class MainActivity : Activity() {
             }
         }
 
+        override fun onScreens(state: String) {
+            main.post { if (id == connId) { screens = state; renderScreenChip() } }
+        }
+
         override fun onClosed(error: Throwable?) {
             main.post {
                 if (id != connId) return@post
@@ -493,6 +499,11 @@ class MainActivity : Activity() {
         }
         col.addView(chips)
 
+        // second screen on/off (hidden when the PC has one screen or can't do it)
+        screenChip = chip("") { send(Cmd.screen("toggle")) }
+        col.addView(screenChip, lp(WRAP, WRAP).margins(this, t = 8))
+        renderScreenChip()
+
         col.addView(View(this), lp(1, 0, 1f))
 
         // d-pad
@@ -540,6 +551,14 @@ class MainActivity : Activity() {
             lp(MATCH, WRAP).margins(this, t = 10))
 
         return col
+    }
+
+    private fun renderScreenChip() {
+        val c = screenChip ?: return
+        c.visibility = if (screens == "on" || screens == "off") View.VISIBLE else View.GONE
+        val off = screens == "off"
+        c.text = if (off) "Second screen: off  ·  turn on" else "Second screen: on  ·  turn off"
+        c.background = withRipple(rounded(if (off) C.ACCENT else C.SURFACE2, dpf(18f)))
     }
 
     private fun chip(label: String, onClick: () -> Unit) = TextView(this).apply {

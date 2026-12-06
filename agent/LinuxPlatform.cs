@@ -143,6 +143,40 @@ internal sealed class LinuxPlatform : IPlatform
         });
     }
 
+    // ---- second screen (X11 only: xrandr) ----
+    private readonly List<string> _switchedOff = []; // outputs BedReach turned off, to turn back on
+
+    public string Screens(string action)
+    {
+        if (_wayland || !Shell.Has("xrandr")) return ScreenState.Unsupported;
+        var (code, text) = Shell.Run("xrandr", 5000, "--query");
+        if (code != 0) return ScreenState.Unsupported;
+        // e.g. "HDMI-1 connected primary 1920x1080+0+0 ..." — a size means the output is showing.
+        var outs = text.Split((char)10)
+            .Where(l => l.Contains(" connected"))
+            .Select(l => (name: l.Split(' ')[0], primary: l.Contains(" primary "), on: System.Text.RegularExpressions.Regex.IsMatch(l, @" \d+x\d+\+-?\d+\+-?\d+")))
+            .ToList();
+        if (outs.Count < 2) return ScreenState.None;
+        var main = outs.FirstOrDefault(o => o.primary && o.on);
+        if (main.name == null) main = outs.First(o => o.on);
+        var second = outs.Where(o => o.name != main.name).ToList();
+        bool anyOn = second.Any(o => o.on);
+        bool turnOff = action switch { "off" => true, "on" => false, "toggle" => anyOn, _ => !anyOn };
+        if (action == "query") return anyOn ? ScreenState.On : ScreenState.Off;
+
+        if (turnOff)
+        {
+            foreach (var o in second.Where(o => o.on))
+                if (Shell.Run("xrandr", 5000, "--output", o.name, "--off").Item1 == 0) _switchedOff.Add(o.name);
+            return ScreenState.Off;
+        }
+        var back = _switchedOff.Count > 0 ? _switchedOff.Distinct().ToList() : second.Select(o => o.name).ToList();
+        foreach (var n in back)
+            Shell.Run("xrandr", 5000, "--output", n, "--auto", "--right-of", main.name);
+        _switchedOff.Clear();
+        return ScreenState.On;
+    }
+
     public void Power(string action)
     {
         switch (action)

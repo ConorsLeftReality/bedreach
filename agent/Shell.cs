@@ -82,4 +82,5 @@ internal sealed class NullPlatform : IPlatform
     public string? FindApp(IReadOnlyList<string> names) => null;
     public void OpenApp(string handle) { }
     public void Power(string action) { }
+    public string Screens(string action) => ScreenState.Unsupported;
 }

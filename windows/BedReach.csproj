@@ -9,7 +9,7 @@
     <AssemblyName>BedReach</AssemblyName>
     <RootNamespace>BedReach</RootNamespace>
     <ApplicationIcon>app.ico</ApplicationIcon>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <Product>BedReach</Product>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
   </PropertyGroup>

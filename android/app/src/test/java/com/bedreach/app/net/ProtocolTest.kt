@@ -68,9 +68,11 @@ class EndToEndTest {
         // 3. authenticated session + commands
         val gotInfo = CountDownLatch(1)
         val closed = CountDownLatch(1)
+        val screenStates = java.util.concurrent.LinkedBlockingQueue<String>()
         val s = Session.connect(host, pc.port, pc.deviceId, pc.secret, object : Session.Listener {
             override fun onInfo(pcName: String, services: List<Service>) { servicesHolder = services; gotInfo.countDown() }
             override fun onClosed(error: Throwable?) { closed.countDown() }
+            override fun onScreens(state: String) { screenStates.add(state) }
         })
         assertTrue("no info message", gotInfo.await(5, TimeUnit.SECONDS))
         val services = servicesHolder
@@ -83,6 +85,12 @@ class EndToEndTest {
         s.send(Cmd.launch("netflix"))
         s.send(Cmd.move(5, -3))
         s.send(Cmd.text("héllo"))
+        // second screen: info reports "on" (test mode fakes two screens); toggling replies with the new state
+        assertEquals("on", screenStates.poll(5, TimeUnit.SECONDS))
+        s.send(Cmd.screen("toggle")); assertEquals("off", screenStates.poll(5, TimeUnit.SECONDS))
+        s.send(Cmd.screen("on")); assertEquals("on", screenStates.poll(5, TimeUnit.SECONDS))
+        s.send(Cmd.screen("explode")) // not whitelisted: ignored, no reply
+        s.send(Cmd.screen("query")); assertEquals("on", screenStates.poll(5, TimeUnit.SECONDS))
         Thread.sleep(800)
         s.close()
         val log = File(dir, "commands.log").readText()

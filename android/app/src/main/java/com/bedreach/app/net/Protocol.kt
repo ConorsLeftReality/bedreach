@@ -163,6 +163,8 @@ class Session private constructor(
     interface Listener {
         fun onInfo(pcName: String, services: List<Service>)
         fun onClosed(error: Throwable?)
+        /** Second screen: "on", "off", "none" (only one screen) or "unsupported". */
+        fun onScreens(state: String) {}
     }
 
     private val sender: ScheduledExecutorService = Executors.newSingleThreadScheduledExecutor()
@@ -213,6 +215,9 @@ class Session private constructor(
                         Service(x.getString("id"), x.optString("name"), x.optString("color", "#444444"), x.optBoolean("app", false))
                     }
                     listener.onInfo(o.optString("name", "PC"), list)
+                    listener.onScreens(o.optString("screens", "unsupported"))
+                } else if (o.optString("t") == "screen") {
+                    listener.onScreens(o.optString("s", "unsupported"))
                 }
             }
         } catch (e: Exception) {
@@ -256,4 +261,6 @@ object Cmd {
     fun scroll(d: Int) = JSONObject().put("t", "scroll").put("d", d)
     fun launch(id: String) = JSONObject().put("t", "launch").put("id", id)
     fun power(a: String) = JSONObject().put("t", "power").put("a", a)
+    /** a = query | on | off | toggle; the PC replies with its new second-screen state. */
+    fun screen(a: String) = JSONObject().put("t", "screen").put("a", a)
 }

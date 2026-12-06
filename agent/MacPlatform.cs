@@ -137,6 +137,9 @@ internal sealed class MacPlatform : IPlatform
         return null;
     }
 
+    // macOS has no supported way to switch one display off; the phone hides the button.
+    public string Screens(string action) => ScreenState.Unsupported;
+
     public void OpenApp(string appPath) => Shell.Fire("open", "-a", appPath);
 
     // ---------------------------------------------------------------- CoreGraphics
